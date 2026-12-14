@@ -31,29 +31,50 @@ p3/
 
 ## 4. Installation
 
-On the Ubuntu Server VM, run:
+On a fresh Ubuntu Server VM (without Vagrant), install Git and clone the repository:
+
+```bash
+sudo apt update
+sudo apt install -y git
+git clone https://github.com/salouaaada/inception_of_sel-aada.git
+cd inception_of_sel-aada/p3/scripts
+```
+
+Run the installation script:
 
 ```bash
 chmod +x install.sh
 ./install.sh
 ```
 
-The installation script installs Docker, K3d, and kubectl.
+The script installs Docker, K3d, kubectl, and the required dependencies.
+
+After installation, log out and log in again to apply Docker group permissions.
 
 ## 5. Create the Kubernetes Cluster
 
-Create the cluster:
+Make sure Docker is running:
+
+```bash
+sudo systemctl enable --now docker
+docker ps
+```
+
+Create the K3d cluster:
 
 ```bash
 k3d cluster create p3-cluster
 ```
 
-Check the cluster:
+Verify the cluster:
 
 ```bash
-kubectl get nodes
+k3d cluster list
+kubectl get nodes -o wide
 kubectl get namespaces
 ```
+
+The cluster contains one Kubernetes server node running inside a Docker container.
 
 ## 6. Create Namespaces
 
@@ -72,17 +93,25 @@ The `dev` namespace is created automatically by Argo CD through the `CreateNames
 
 ## 7. Install Argo CD
 
+Create the Argo CD namespace:
+
+```bash
+kubectl create namespace argocd
+```
+
 Install Argo CD using its official manifest:
 
 ```bash
 kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 ```
 
-Check the pods:
+Wait until the Argo CD pods are ready:
 
 ```bash
 kubectl get pods -n argocd
 ```
+
+All Argo CD pods should reach the Running state.
 
 ## 8. Configure Argo CD Application
 
@@ -96,8 +125,21 @@ It specifies:
 - Destination namespace: `dev`.
 - Automatic synchronization.
 - Prune and self-heal enabled.
+- Automatic creation of the `dev` namespace.
 
-Argo CD monitors the GitHub repository and synchronizes Kubernetes resources automatically when changes are pushed.
+Apply the Application manifest:
+
+```bash
+kubectl apply -f p3/application.yaml
+```
+
+Check the Application:
+
+```bash
+kubectl get applications -n argocd
+```
+
+Argo CD monitors the GitHub repository and automatically synchronizes Kubernetes resources when changes are pushed.
 
 ## 9. Deploy the Application
 
@@ -128,17 +170,24 @@ The application has two versions:
 - `wil42/playground:v1`
 - `wil42/playground:v2`
 
-To update the application:
+To test GitOps automatic synchronization:
 
 1. Change the image tag in `p3/confs/deployment.yaml` from `v1` to `v2`.
-2. Commit and push the change to GitHub.
-3. Argo CD detects the new commit.
-4. Argo CD automatically synchronizes the deployment.
-5. Verify the new version.
-
-Test the application:
+2. Commit and push the change to GitHub:
 
 ```bash
+git add p3/confs/deployment.yaml
+git commit -m "Update playground to v2"
+git push origin main
+```
+
+3. Argo CD detects the new commit.
+4. Argo CD automatically synchronizes the deployment.
+5. Verify the application:
+
+```bash
+kubectl get pods -n dev
+kubectl get deployment -n dev
 curl http://localhost:8888
 ```
 
@@ -154,6 +203,4 @@ Expected v2 response:
 {"status":"ok", "message": "v2"}
 ```
 
-## 11. GitHub Repository
-
-[Inception of Things – GitHub](https://github.com/salouaaada/inception_of_sel-aada)
+The successful update from v1 to v2 demonstrates GitOps automatic synchronization.

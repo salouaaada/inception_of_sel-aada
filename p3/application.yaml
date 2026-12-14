@@ -19,4 +19,3 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
-Get-ChildItem .\p3 -Recurse -File | ForEach-Object { $_.FullName.Replace((Get-Location).Path + "\", "") }

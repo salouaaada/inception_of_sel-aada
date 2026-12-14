@@ -7,7 +7,7 @@ echo "Updating system..."
 sudo apt update
 
 echo "Installing dependencies..."
-sudo apt install -y curl ca-certificates snapd
+sudo apt install -y curl ca-certificates snapd git
 
 echo "Installing Docker..."
 curl -fsSL https://get.docker.com -o get-docker.sh
