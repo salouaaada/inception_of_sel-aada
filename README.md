@@ -45,6 +45,7 @@ Run the installation script:
 ```bash
 chmod +x install.sh
 ./install.sh
+cd ../..
 ```
 
 The script installs Docker, K3d, kubectl, and the required dependencies.
